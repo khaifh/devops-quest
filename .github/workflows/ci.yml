@@ -29,6 +29,12 @@ jobs:
           docker run -d --name quest -p 8080:8080 devops-quest:${{ github.sha }}
           curl --retry 10 --retry-delay 1 --retry-all-errors -fsS http://localhost:8080/healthz
           curl -fsS http://localhost:8080/ | grep -q "DevOps Quest"
+      # uploaded here, not in deploy, so re-running a failed deploy cannot create a second copy
+      - name: Package the site for Pages
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: app
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
@@ -41,9 +47,5 @@ jobs:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: app
       - id: pages
         uses: actions/deploy-pages@v4
