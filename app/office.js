@@ -103,7 +103,7 @@ function reward(xp, msg) {
 const rep = () => O().rep ?? 50;
 G.rep = n => { O().rep = Math.max(0, Math.min(100, rep() + n)); G.ui.save(); };
 const mood = () => rep() >= 75 ? '😎 Team favourite' : rep() >= 55 ? '🙂 Liked' : rep() > 30 ? '😐 New face' : '😬 On thin ice';
-let blackout = 0, nextBlackout = 180, pizza = 0;
+let blackout = 0, pizza = 0;
 const PIZZA = { id: 'pizza', name: 'the pizza', x: 11, y: 3 };
 const PIZZA_SPOTS = { james: [10, 3], olivia: [12, 3], jack: [13, 3], sophie: [9, 3] };
 function throwParty() {
@@ -174,7 +174,7 @@ const ACT = {
   fridge: () => say('Fridge', 'A labelled lunch: "WILLIAM. THIS CONTAINER IS NOT STATELESS. DO NOT TOUCH."'),
   board: () => { const L = G.LEVELS[G.S.level]; say('📋 Whiteboard', `Sprint ${G.S.level + 1}: <b>${L ? L.topic : 'Celebrate'}</b><br>Tickets closed: ${Object.keys(G.S.done).length}<br>Someone drew a very smug whale.`); },
   table: () => say('Meeting table', 'This could have been an email.'),
-  pong: () => say('🏓 Ping pong', 'First to 3 points. Move with the mouse, finger or ↑ ↓.', [['Not now'], ['Play', () => pong(), true]]),
+  pong: () => say('🏓 Ping pong', 'First to 3 points. Move with the mouse, finger or ↑ ↓.', [['Not now'], ['Leaderboard', standings], ['Play', () => pong(), true]]),
   arcade: () => say('🕹️ Bug Squash', `Squash as many bugs as you can in 20 seconds. Best: ${O().bugBest}`, [['Not now'], ['Play', bugs, true]]),
   plant: () => { O().water++; if (O().water >= 5) badge('🌱', 'Green thumb'); say('Office plant', O().water >= 5 ? 'It looks genuinely happy.' : 'You water the plant. It was getting dry.'); G.ui.save(); },
   trophy: () => say('🏆 Trophy shelf', `Badges: ${G.S.badges.join(' ') || 'none yet'}<br>🦆 Ducks found: ${O().ducks.length}/${DUCKS.length}<br>Quiz answers: ${Object.keys(O().quiz).length}/18<br>Ping pong wins: ${O().pongWins}<br>Incidents fixed: ${O().incidents}<br>Cat pets: ${O().pets}<br>Reputation: ${rep()}/100 ${mood()}`),
@@ -218,6 +218,17 @@ function bugs() {
   };
   tick(); game = setInterval(tick, 800);
 }
+/* office ping pong league: colleagues have a record already, yours starts empty */
+const league = () => O().league = O().league || { Jack: { w: 9, l: 2 }, William: { w: 7, l: 3 }, James: { w: 5, l: 5 }, Olivia: { w: 4, l: 4 }, Sophie: { w: 3, l: 6 }, Emma: { w: 2, l: 5 }, You: { w: 0, l: 0 } };
+function record(rival, won) {
+  const t = league(), them = t[rival] = t[rival] || { w: 0, l: 0 };
+  t.You[won ? 'w' : 'l']++; them[won ? 'l' : 'w']++;
+}
+function standings() {
+  const rows = Object.entries(league()).sort(([, a], [, b]) => (b.w * 3 - b.l) - (a.w * 3 - a.l));
+  say('🏆 Ping pong leaderboard', `<table class="league"><tr><th>#</th><th>Player</th><th>Won</th><th>Lost</th><th>Points</th></tr>${rows.map(([n, r], i) => `<tr class="${n === 'You' ? 'me' : ''}"><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${n}</td><td>${r.w}</td><td>${r.l}</td><td>${r.w * 3 - r.l}</td></tr>`).join('')}</table><small>A win is 3 points, a loss takes 1.</small>`, [['Close'], ['Play', () => pong(), true]]);
+  if (rows[0][0] === 'You') badge('👑', 'Top of the league');
+}
 function pong(rival = 'Jack') {
   stage(`<h2>🏓 You vs ${rival}</h2><p id="pong-info">First to 3</p><canvas id="pong" width="480" height="300"></canvas>`);
   const p = $('pong'), x = p.getContext('2d');
@@ -244,6 +255,7 @@ function pong(rival = 'Jack') {
     $('pong-info').textContent = `You ${mine} : ${his} ${rival}`;
     if (mine === 3 || his === 3) {
       endGame();
+      record(rival, mine === 3);
       if (mine === 3) { O().pongWins++; say('You win!', `${rival}: "I let you win. Obviously."`); badge('🏓', 'Office champion'); }
       else say(`${rival} wins`, `${rival}: "Have you tried scaling your reflexes?"`);
       G.ui.save();
@@ -645,12 +657,12 @@ setInterval(() => {
   else if (!open) play = Math.max(0, play - dt * 2);
   if (visit) { if ((visit.left -= dt) <= 0) { const n = visit.npc; visit = null; $('visit').hidden = true; goHome(n); } }
   else if (!hunt && !nigelComing && idle && $('game').hidden && (nextVisit -= dt) < 0) { nextVisit = 100 + Math.random() * 80; invite(); }
-  if (!hunt && idle && G.S.level > 0) {
+  if (!hunt && idle) {
     if (pizza > 0) { if ((pizza -= dt) <= 0) { endPizza(); G.ui.toast('🍕 The pizza is gone. Jack looks guilty.'); } }
-    else if (!d.pizza && dayFraction() >= .44 && dayFraction() < .9) { d.pizza = true; pizza = 60; G.ui.toast('🍕 Pizza day! Get to the kitchen before it is gone.'); if (open) throwParty(); }
+    else if (!d.pizza && dayFraction() >= .1) { d.pizza = true; pizza = 60; G.ui.toast('🍕 Pizza day! Get to the kitchen before it is gone.'); if (open) throwParty(); }
     if (open && !alarm && $('game').hidden) {
       if (blackout > 0) { if ((blackout -= dt) <= 0) { blackout = 0; G.ui.toast('💡 Facilities fixed the power. No thanks to anyone.'); } }
-      else if ((nextBlackout -= dt) < 0) { blackout = 40; nextBlackout = 300; G.ui.toast('⚡ Power cut! Restore it at the server rack.'); G.sfx('alarm'); }
+      else if ((O().cutIn = (O().cutIn ?? 20) - dt) < 0) { blackout = 40; O().cutIn = 150; G.ui.toast('⚡ Power cut! Restore it at the server rack.'); G.sfx('alarm'); }
     }
   }
   clock();
@@ -723,12 +735,14 @@ G.office.dayCard = () => {
 $('zoom').onclick = () => { zoomed = !zoomed; document.activeElement?.blur(); };
 G.office.reload = () => { calmDown(); play = 0; nigelComing = false; pos = { x: O().x, y: O().y }; route = []; alarm = null; nextAlarm = 75; clock(); };
 G.office.reward = reward;
+G.office.standings = standings;
 G.office.test = { blackout: () => { blackout = 40; }, pizza: () => { pizza = 60; if (open) throwParty(); }, extra: () => ({ blackout, pizza, hidden: !!pos?.hidden }), invite, tattle: () => { play = LIMIT + 1; }, endDay: () => { day().t = DAY; }, state: () => ({ play, hunt, visit: visit && visit.key, boss: [who('boss').x, who('boss').y] }) };
 $('view').onclick = () => { if (open) sit(); else show(true); };
 const norm = k => k.length === 1 ? k.toLowerCase() : k;
 addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (!$('game').hidden) endGame(); else if (!$('popup').hidden) $('popup').hidden = true; return; }
   if (!open || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
   const k = norm(e.key);
   if (DIRS[k]) { e.preventDefault(); keys[k] = true; }
   else if ((k === 'e' || k === ' ') && !busy() && !e.repeat && !pos.moving) { e.preventDefault(); if (hunt) return hide(); const o = nearby(); if (o) use(o); }
