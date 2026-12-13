@@ -106,7 +106,10 @@ function reward(xp, msg) {
 const rep = () => O().rep ?? 50;
 G.rep = n => { O().rep = Math.max(0, Math.min(100, rep() + n)); G.ui.save(); };
 const mood = () => rep() >= 75 ? '😎 Team favourite' : rep() >= 55 ? '🙂 Liked' : rep() > 30 ? '😐 New face' : '😬 On thin ice';
-let blackout = 0, pizza = 0;
+let blackout = 0, pizza = 0, slice = 2;
+/* six slices and a hungry team: one goes every 1.4 to 2.2 seconds, so being slow means none for you */
+const SLICES = 6, slicesLeft = () => Math.ceil(pizza / slice);
+function servePizza() { slice = 1.4 + Math.random() * .8; pizza = SLICES * slice; if (open) throwParty(); }
 const PIZZA = { id: 'pizza', name: 'the pizza', x: 11, y: 3 };
 const PIZZA_SPOTS = { james: [10, 3], olivia: [12, 3], jack: [13, 3], sophie: [9, 3] };
 function throwParty() {
@@ -522,6 +525,7 @@ function draw(t) {
   const o = !pos.moving && !hunt && nearby();
   if (hunt && !pos.hidden && !pos.moving && !busy() && otherDesk()) prompt({ ...otherDesk(), name: 'Hide under desk', hide: true }, t);
   $('hint-bar').textContent = blackout > 0 && !hunt ? `🔦 Power cut! Find the breaker in the server room: ${Math.ceil(blackout)}s` : hunt ? (hunt.stage === 'tell' ? '📢 Nigel is off to tell the boss. Get to YOUR DESK!' : `🚨 Mr. Harris is looking for you! Stay out of the red light. ${Math.ceil(hunt.left)}s`)
+    : pizza > 0 && !hunt ? (o === PIZZA ? 'Press E to grab a slice!' : `🍕 ${slicesLeft()} slice${slicesLeft() > 1 ? 's' : ''} left in the kitchen!`)
     : o ? `Press E to interact: ${o.name}` : alarm ? `🔥 Alarm! Run to the server rack: ${Math.ceil(alarm)}s` : 'Walk with WASD / arrows, or tap anywhere. E to interact.';
 }
 
@@ -691,8 +695,8 @@ setInterval(() => {
   if (visit) { if ((visit.left -= dt) <= 0) { const n = visit.npc; visit = null; $('visit').hidden = true; goHome(n); } }
   else if (!hunt && !nigelComing && idle && $('game').hidden && (nextVisit -= dt) < 0) { nextVisit = 100 + Math.random() * 80; invite(); }
   if (!hunt && idle) {
-    if (pizza > 0) { if ((pizza -= dt) <= 0) { endPizza(); G.ui.toast('🍕 The pizza is gone. Jack looks guilty.'); } }
-    else if (!d.pizza && dayFraction() >= .1) { d.pizza = true; pizza = 60; G.ui.toast('🍕 Pizza day! Get to the kitchen before it is gone.'); if (open) throwParty(); }
+    if (pizza > 0) { if ((pizza -= dt) <= 0) { endPizza(); G.ui.toast('🍕 All gone, you got nothing. Jack is holding two slices.'); } }
+    else if (!d.pizza && dayFraction() >= .1) { d.pizza = true; servePizza(); G.ui.toast(`🍕 Pizza day! Only ${SLICES} slices and the team is already moving. Run to the kitchen!`); }
     if (open && !alarm && $('game').hidden) {
       if (blackout > 0) { if ((blackout -= dt) <= 0) { blackout = 0; G.ui.toast('💡 Facilities fixed the power. No thanks to anyone.'); } }
       else if ((O().cutIn = (O().cutIn ?? 20) - dt) < 0) { blackout = 40; O().cutIn = 150; G.ui.toast('⚡ Power cut! Restore it at the server rack.'); G.sfx('alarm'); }
@@ -772,7 +776,7 @@ $('zoom').onclick = () => { zoomed = !zoomed; document.activeElement?.blur(); };
 G.office.reload = () => { calmDown(); play = 0; nigelComing = false; pos = { x: O().x, y: O().y }; route = []; alarm = null; nextAlarm = 75; clock(); };
 G.office.reward = reward;
 G.office.standings = standings;
-G.office.test = { blackout: () => { blackout = 40; }, pizza: () => { pizza = 60; if (open) throwParty(); }, extra: () => ({ blackout, pizza, hidden: !!pos?.hidden }), invite, tattle: () => { play = LIMIT + 1; }, endDay: () => { day().t = DAY; }, state: () => ({ play, hunt, visit: visit && visit.key, boss: [who('boss').x, who('boss').y] }) };
+G.office.test = { blackout: () => { blackout = 40; }, pizza: servePizza, extra: () => ({ blackout, pizza, hidden: !!pos?.hidden }), invite, tattle: () => { play = LIMIT + 1; }, endDay: () => { day().t = DAY; }, state: () => ({ play, hunt, visit: visit && visit.key, boss: [who('boss').x, who('boss').y] }) };
 $('view').onclick = () => { if (open) sit(); else show(true); };
 const norm = k => k.length === 1 ? k.toLowerCase() : k;
 addEventListener('keydown', e => {
