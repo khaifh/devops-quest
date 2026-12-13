@@ -77,10 +77,7 @@ function render() {
   $('inbox').innerHTML = G.LEVELS.slice(0, S.level).reverse().map(l => `<details><summary>${l.icon} ${esc(l.subject)}</summary>${mail(l)}${l.learn.map(([c, d]) => `<div class="learn"><pre>${nl(c)}</pre><div>${esc(d)}</div></div>`).join('')}</details>`).join('') || '<p class="meta">Finished tickets and their cheat sheets land here.</p>';
 }
 
-function showTab(name) {
-  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
-  ['mail', 'guide', 'inbox', 'memory', 'incidents'].forEach(id => $(id).hidden = id !== name);
-}
+const showTab = name => G.desk.open(name);
 
 function progress() {
   const newly = G.checkTasks();
@@ -182,7 +179,6 @@ $('ed-text').addEventListener('keydown', e => {
   else if (e.key === 'Tab') { e.preventDefault(); e.target.setRangeText('  ', e.target.selectionStart, e.target.selectionEnd, 'end'); }
 });
 
-document.querySelector('.tabs').onclick = e => { if (e.target.dataset.tab) showTab(e.target.dataset.tab); };
 $('mail').onclick = e => {
   if (e.target.dataset.next) return advance();
   const k = e.target.dataset.hint;

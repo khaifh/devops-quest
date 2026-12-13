@@ -9,38 +9,36 @@
 </head>
 <body>
 <header>
+  <details id="start"><summary>⊞ Start</summary><div class="menu"><button id="sound" title="Sound">🔊</button><button id="shop" title="Desk shop">🛒</button><button id="me" title="Your character">🧍</button><button id="reset" title="Restore everything to how it was when this level began">↺ Level</button><button id="newgame">New game</button></div></details>
   <div class="brand">⚡ DevOps Quest <small>ByteForge Inc.</small></div>
   <div class="rank"><b id="rank"></b><div class="bar"><i id="xpfill"></i></div><span id="xp"></span></div>
   <div id="clock" title="Finish the ticket before 18:00"></div>
-  <button id="sound" title="Sound">🔊</button>
-  <button id="shop" title="Desk shop">🛒</button>
-  <button id="me" title="Your character">🧍</button>
   <button id="zoom" title="Zoom the office camera">🔍</button>
   <button id="pause" title="Pause the clock">⏸</button>
   <div id="badges" title="Badges"></div>
   <button id="view" class="primary">🚶 Office</button>
-  <button id="reset" title="Restore everything to how it was when this level began">↺ Level</button>
-  <button id="newgame">New game</button>
 </header>
 <nav id="map"></nav>
 <div id="office" hidden><div id="notch"><b id="n-clock"></b><span id="n-xp"></span><span id="n-task"></span><button data-proxy="pause" title="Pause">⏸</button><button data-proxy="sound" title="Sound">🔊</button><button data-proxy="shop" title="Desk shop">🛒</button><button data-proxy="me" title="Your character">🧍</button><button data-proxy="zoom" title="Zoom">🔍</button><button data-proxy="view" class="primary">💻 Desk</button></div><canvas id="floor" width="960" height="600" aria-label="office map"></canvas><div id="hint-bar"></div></div>
-<main>
-  <aside>
-    <div class="tabs">
-      <button data-tab="mail" class="on">📧 Mail</button>
-      <button data-tab="guide">📘 Field Guide</button>
-      <button data-tab="inbox">🗂 Archive</button>
-      <button data-tab="memory">🧠 Memory</button>
-      <button data-tab="incidents">🚑 Incidents</button>
-    </div>
+<main id="pc">
+  <div id="icons">
+    <button data-app="mail"><i>📧</i>Email<em hidden></em></button>
+    <button data-app="term"><i>⌨️</i>Terminal<em hidden></em></button>
+    <button data-app="incidents"><i>🚑</i>Incidents<em hidden></em></button>
+    <button data-app="guide"><i>📘</i>Field Guide<em hidden></em></button>
+    <button data-app="inbox"><i>🗂</i>Archive<em hidden></em></button>
+    <button data-app="memory"><i>🧠</i>Memory<em hidden></em></button>
+  </div>
+  <div id="win-app" class="win">
+    <div class="titlebar"><b id="win-title"></b><button aria-label="Close window">✕</button></div>
     <section id="mail"></section>
-    <section id="guide" hidden></section>
-    <section id="inbox" hidden></section>
-    <section id="memory" hidden></section>
-    <section id="incidents" hidden></section>
-  </aside>
-  <div id="term">
-    <div class="termbar"><span></span><span></span><span></span> newbie@byteforge-dev01</div>
+    <section id="guide"></section>
+    <section id="inbox"></section>
+    <section id="memory"></section>
+    <section id="incidents"></section>
+  </div>
+  <div id="term" class="win">
+    <div class="titlebar termbar"><span></span><span></span><span></span> Terminal · newbie@byteforge-dev01<button aria-label="Close terminal">✕</button></div>
     <div id="recall" hidden></div>
     <div id="screen"><div id="out"></div>
       <label class="line"><span id="ps1"></span><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="terminal input"></label>
@@ -66,6 +64,7 @@
 <script src="recall.js"></script>
 <script src="extras.js"></script>
 <script src="fun.js"></script>
+<script src="desk.js"></script>
 <script src="ui.js"></script>
 
 </body>
