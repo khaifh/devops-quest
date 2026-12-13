@@ -14,7 +14,6 @@ function tone(freq, at, len, type = 'sine', vol = .05) {
   o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len);
 }
 const SOUNDS = {
-  key: () => tone(1400 + Math.random() * 400, 0, .025, 'square', .012),
   step: () => tone(90 + Math.random() * 30, 0, .07, 'triangle', .05),
   ok: () => [660, 880].forEach((f, i) => tone(f, i * .09, .16)),
   level: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .12, .3, 'triangle', .07)),
@@ -29,7 +28,6 @@ G.sfx = name => {
 const soundLabel = () => { $('sound').textContent = muted ? '🔇' : '🔊'; };
 $('sound').onclick = () => { muted = !muted; try { localStorage.setItem('devops-quest-muted', muted ? '1' : '0'); } catch {} soundLabel(); G.sfx('ok'); };
 soundLabel();
-$('in').addEventListener('keydown', () => G.sfx('key'));
 
 /* ---------- shop ---------- */
 const SHOP = [['plant', '🪴 Desk plant', 100], ['lamp', '💡 Desk lamp', 150], ['mug', '🏅 Golden mug', 200], ['screen', '🖥️ Second monitor', 300], ['duck', '🦆 Debugging duck', 120], ['cat', '🐈 Desk kitten', 500], ['neon', '🌈 Neon desk strip', 400]];
