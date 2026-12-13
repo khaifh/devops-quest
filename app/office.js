@@ -473,7 +473,7 @@ function calmDown() { NPCS.forEach(n => { [n.x, n.y] = HOME[n.id]; Object.assign
 function moveNpcs(dt) {
   for (const n of NPCS) {
     if (!n.walking) continue;
-    const speed = (n.id === 'boss' ? 3 : n.id === 'nigel' ? 4.5 : 4) * dt;
+    const speed = (n.id === 'boss' ? 3 : n.id === 'nigel' ? 7 : 4) * dt;
     const dx = n.x - n.px, dy = n.y - n.py, d = Math.hypot(dx, dy);
     if (d > speed) { n.px += dx / d * speed; n.py += dy / d * speed; n.dir = Math.atan2(dy, dx); n.face = dx < 0 ? -1 : 1; continue; }
     n.px = n.x; n.py = n.y;
@@ -484,7 +484,7 @@ function moveNpcs(dt) {
 }
 
 /* ---------- Nigel tells on you, the boss comes looking ---------- */
-const LIMIT = 120, CONE = .62, RANGE = 5.5, CHAIR = [3, 12];
+const LIMIT = 45, CONE = .62, RANGE = 5.5, CHAIR = [3, 12];
 let hunt = null, play = 0, nigelComing = false;
 const atDesk = () => beside(THINGS[0])(O().x, O().y);
 function sit() {
@@ -505,7 +505,7 @@ function complainStart() {
     if (!open || atDesk()) return goHome(n);
     endGame(); $('popup').hidden = true; route = []; after = null; alarm = null;
     hunt = { stage: 'tell', left: 40 };
-    say('📢 Nigel saw you!', `${portrait(n)}"Two whole minutes of fun? I am telling Mr. Harris!"<br><br><b>Sneak back to your desk.</b> Stay out of the boss's red view. The screens and tall furniture hide you.`, [['Run!', null, true]]);
+    say('📢 Nigel saw you!', `${portrait(n)}"Still not at your desk? I am telling Mr. Harris!"<br><br><b>Sneak back to your desk.</b> Stay out of the boss's red view. The screens and tall furniture hide you.`, [['Run!', null, true]]);
     send(n, [21, 2], () => {
       goHome(n);
       if (!hunt) return;
