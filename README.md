@@ -6,6 +6,30 @@ A story game for learning DevOps from scratch. You join a fictional company as a
 
 ![The desk and terminal](docs/desk.jpg)
 
+## Play it
+
+**https://khaifh.github.io/devops-quest/**
+
+It runs in the browser with nothing to install. Play on a computer with a keyboard. Progress is saved in your browser.
+
+## How to play
+
+1. Read your manager's email. It lists the tasks for the day.
+2. Open the Terminal and type the commands to complete them. `help` lists them.
+3. Stuck? Open the Field guide on the desktop.
+4. Finish before the workday ends (15 minutes) to stay on schedule, earn XP and move up the ranks.
+5. Take a walk in the office for coffee, ping pong and other distractions.
+
+| Control | Action |
+|---|---|
+| Desktop shortcuts | Open Email, Terminal, Incidents, Field guide, Archive and Memory |
+| WASD or arrow keys | Walk around the office |
+| E or Space | Interact with a person or object, or hide under a desk during a chase |
+| Esc | Close a mini-game or popup |
+| Start > ↺ Level | Restart the current level |
+
+If you play too long, Nigel tells the boss. Get back to your desk without being seen.
+
 ## Features
 
 - 15 levels: Linux, networking, applications, Python, Git, YAML, Docker, services, microservices, Jenkins, pipelines, Kubernetes, Ansible, Terraform and a final project
@@ -14,7 +38,7 @@ A story game for learning DevOps from scratch. You join a fictional company as a
 - Spaced-repetition recall of earlier commands
 - A walkable office with colleagues, mini-games and a stealth chase
 
-## Run it
+## Run it locally
 
 ```sh
 npm start                    # http://localhost:8080, needs Node 20+
