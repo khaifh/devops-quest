@@ -15,11 +15,12 @@
   <div id="clock" title="Finish the ticket before 18:00"></div>
   <button id="zoom" title="Zoom the office camera">🔍</button>
   <button id="pause" title="Pause the clock">⏸</button>
+  <div id="rep"></div>
   <div id="badges" title="Badges"></div>
   <button id="view" class="primary">🚶 Office</button>
 </header>
 <nav id="map"></nav>
-<div id="office" hidden><div id="notch"><b id="n-clock"></b><span id="n-xp"></span><span id="n-task"></span><button data-proxy="pause" title="Pause">⏸</button><button data-proxy="sound" title="Sound">🔊</button><button data-proxy="shop" title="Desk shop">🛒</button><button data-proxy="me" title="Your character">🧍</button><button data-proxy="zoom" title="Zoom">🔍</button><button data-proxy="view" class="primary">💻 Desk</button></div><canvas id="floor" width="960" height="600" aria-label="office map"></canvas><div id="hint-bar"></div></div>
+<div id="office" hidden><div id="notch"><b id="n-clock"></b><span id="n-xp"></span><span id="n-rep"></span><span id="n-task"></span><button data-proxy="pause" title="Pause">⏸</button><button data-proxy="sound" title="Sound">🔊</button><button data-proxy="shop" title="Desk shop">🛒</button><button data-proxy="me" title="Your character">🧍</button><button data-proxy="zoom" title="Zoom">🔍</button><button data-proxy="view" class="primary">💻 Desk</button></div><canvas id="floor" width="960" height="600" aria-label="office map"></canvas><div id="hint-bar"></div></div>
 <main id="pc">
   <div id="icons">
     <button data-app="mail"><i>📧</i>Email<em hidden></em></button>
@@ -64,6 +65,7 @@
 <script src="recall.js"></script>
 <script src="extras.js"></script>
 <script src="fun.js"></script>
+<script src="events.js"></script>
 <script src="desk.js"></script>
 <script src="ui.js"></script>
 

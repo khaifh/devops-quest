@@ -99,6 +99,29 @@ function reward(xp, msg) {
   G.ui.toast(msg + (xp ? ` (+${xp} XP)` : ''));
   G.ui.render(); G.ui.save();
 }
+/* what the team thinks of you, 0 to 100 */
+const rep = () => O().rep ?? 50;
+G.rep = n => { O().rep = Math.max(0, Math.min(100, rep() + n)); G.ui.save(); };
+const mood = () => rep() >= 75 ? '😎 Team favourite' : rep() >= 55 ? '🙂 Liked' : rep() > 30 ? '😐 New face' : '😬 On thin ice';
+let blackout = 0, nextBlackout = 180, pizza = 0;
+const PIZZA = { id: 'pizza', name: 'the pizza', x: 11, y: 3 };
+const PIZZA_SPOTS = { james: [10, 3], olivia: [12, 3], jack: [13, 3], sophie: [9, 3] };
+function throwParty() {
+  for (const [id, to] of Object.entries(PIZZA_SPOTS)) send(who(id), to);
+}
+function endPizza() { pizza = 0; Object.keys(PIZZA_SPOTS).forEach(id => goHome(who(id))); }
+function eatPizza() {
+  pizza = 0; boost = 30; G.rep(3);
+  reward(20, 'Pizza! You ate with the team'); badge('🍕', 'First slice');
+  Object.keys(PIZZA_SPOTS).forEach(id => goHome(who(id)));
+}
+const otherDesk = () => THINGS.find(t => /^d\d$/.test(t.id) && beside(t)(O().x, O().y));
+function hide() {
+  const d = otherDesk();
+  if (!d) return G.ui.toast('Get next to a colleague\'s desk to hide under it.');
+  if (pos.hidden) { pos.hidden = null; return; }
+  pos.hidden = { desk: d, left: 8 }; route = []; after = null; G.sfx('use');
+}
 function badge(icon, msg) {
   if (G.S.badges.includes(icon)) return;
   G.S.badges.push(icon); G.ui.confetti(); reward(50, `Badge ${icon}: ${msg}`);
@@ -119,6 +142,7 @@ function quiz(n) {
   say(`${n.name} asks`, q, shuffled.map(a => [a, () => {
     if (a !== answers[0]) return say('Not quite', 'Think about it and ask me again.');
     O().quiz[n.id + i] = true;
+    G.rep(2);
     reward(20, `${n.name}: "Correct!"`);
     if (Object.keys(O().quiz).length === 18) badge('🧠', 'Know-it-all');
   }]));
@@ -127,7 +151,7 @@ function talk(n) {
   const L = G.LEVELS[G.S.level], mine = L && SENDER[L.from.split(' ')[0]] === n.id;
   const left = mine ? L.tasks.filter((_, i) => !G.S.done[L.id + i]) : [];
   const text = mine ? (left.length ? `About "${L.subject}": next up, <b>${left[0][0].replace(/</g, '&lt;')}</b>. Your desk is waiting.` : 'All done! Go back to your desk and open the next email.') : pick(n.lines);
-  say(`${n.name} · ${n.role}`, text, [['Bye'], ...(QUIZ[n.id] ? [['Quiz me (+20 XP)', () => quiz(n)]] : []), ...(mine && !hunt ? [['Go to my desk', show.bind(null, false), true]] : [])]);
+  say(`${n.name} · ${n.role}`, text, [['Bye'], ...(n.id === 'james' ? [['⌨️ Typing race', () => G.race(n.name)]] : []), ...(QUIZ[n.id] ? [['Quiz me (+20 XP)', () => quiz(n)]] : []), ...(mine && !hunt ? [['Go to my desk', show.bind(null, false), true]] : [])]);
 }
 function incident() {
   const list = Object.values(QUIZ).flat(), [q, ...a] = pick(list);
@@ -140,7 +164,8 @@ function incident() {
 }
 const ACT = {
   desk: () => sit(),
-  servers: () => alarm ? incident() : say('Server room', 'Fans hum. Blinking lights. A sticky note says "DO NOT UNPLUG (seriously, James)".'),
+  pizza: () => eatPizza(),
+  servers: () => blackout > 0 ? (blackout = 0, G.rep(3), reward(30, 'You flipped the breaker. Lights are back!'), badge('🔦', 'Night shift')) : alarm ? incident() : say('Server room', 'Fans hum. Blinking lights. A sticky note says "DO NOT UNPLUG (seriously, James)".'),
   coffee: () => say('☕ Coffee machine', 'The keypad asks for a 4-digit code. Where did you see one?', ['1234', '4242', '8080', '0000'].map(code => [code, () => {
     if (code !== '4242') return say('Beep', 'Wrong code. HR\'s welcome note might help (it needs sudo).');
     boost = 30; reward(0, 'Caffeinated! You walk faster for 30 seconds.'); badge('☕', 'Barista');
@@ -152,7 +177,7 @@ const ACT = {
   pong: () => say('🏓 Ping pong', 'First to 3 points. Move with the mouse, finger or ↑ ↓.', [['Not now'], ['Play', () => pong(), true]]),
   arcade: () => say('🕹️ Bug Squash', `Squash as many bugs as you can in 20 seconds. Best: ${O().bugBest}`, [['Not now'], ['Play', bugs, true]]),
   plant: () => { O().water++; if (O().water >= 5) badge('🌱', 'Green thumb'); say('Office plant', O().water >= 5 ? 'It looks genuinely happy.' : 'You water the plant. It was getting dry.'); G.ui.save(); },
-  trophy: () => say('🏆 Trophy shelf', `Badges: ${G.S.badges.join(' ') || 'none yet'}<br>🦆 Ducks found: ${O().ducks.length}/${DUCKS.length}<br>Quiz answers: ${Object.keys(O().quiz).length}/18<br>Ping pong wins: ${O().pongWins}<br>Incidents fixed: ${O().incidents}<br>Cat pets: ${O().pets}`),
+  trophy: () => say('🏆 Trophy shelf', `Badges: ${G.S.badges.join(' ') || 'none yet'}<br>🦆 Ducks found: ${O().ducks.length}/${DUCKS.length}<br>Quiz answers: ${Object.keys(O().quiz).length}/18<br>Ping pong wins: ${O().pongWins}<br>Incidents fixed: ${O().incidents}<br>Cat pets: ${O().pets}<br>Reputation: ${rep()}/100 ${mood()}`),
 };
 const catThing = () => ({ id: 'cat', name: 'Segfault the cat', x: CAT_SPOTS[cat][0], y: CAT_SPOTS[cat][1] });
 const duckThings = () => DUCKS.map(([x, y], i) => ({ id: 'duck', i, name: 'Rubber duck', x, y })).filter(d => !O().ducks.includes(d.i));
@@ -164,7 +189,7 @@ function use(o) {
   ACT[o.id]?.();
 }
 function nearby() {
-  const list = [...duckThings(), catThing(), ...NPCS, ...THINGS.filter(t => ACT[t.id])];
+  const list = [...(pizza > 0 ? [PIZZA] : []), ...duckThings(), catThing(), ...NPCS, ...THINGS.filter(t => ACT[t.id])];
   const { x, y } = O();
   const gap = o => Math.hypot(Math.max(o.x - x, 0, x - (o.x + (o.w || 1) - 1)), Math.max(o.y - y, 0, y - (o.y + (o.h || 1) - 1)));
   return list.filter(o => gap(o) < 1.5).sort((a, b) => gap(a) - gap(b))[0];
@@ -390,7 +415,7 @@ function lights(t) {
   glow(900, 505, 45, `rgba(170,90,255,${.2 + .06 * Math.sin(t / 200)})`);
 }
 function prompt(o, t) { /* floating "press E" sign over whatever is in reach */
-  const label = `${o.role ? 'Talk to ' : o.id === 'duck' ? 'Pick up ' : o.id === 'cat' ? 'Pet ' : 'Use '}${o.name}`;
+  const label = o.hide ? o.name : `${o.role ? 'Talk to ' : o.id === 'duck' ? 'Pick up ' : o.id === 'cat' ? 'Pet ' : 'Use '}${o.name}`;
   c.font = '600 12px system-ui';
   const w = c.measureText(label).width + 40, x = clamp((o.x + (o.w || 1) / 2) * T - w / 2, W * T - w), y = Math.max(4, o.y * T - 44 + Math.sin(t / 250) * 2);
   R(c, x, y, w, 24, 8, '#0b0d18f2'); R(c, x + 4, y + 3, 18, 18, 4, '#ffc857');
@@ -444,9 +469,17 @@ function draw(t) {
   }]);
   for (const d of duckThings()) layer.push([d.y, () => text('🦆', d.x * T + 20, d.y * T + 26, 19)]);
   const cat_ = catThing(); layer.push([cat_.y, () => { E(c, cat_.x * T + 20, cat_.y * T + 33, 11, 4, '#0004'); text('🐈', cat_.x * T + 20, cat_.y * T + 22 + (catT > 0 ? -7 : 0), 26); }]);
-  layer.push([pos.y + .2, () => { const x = pos.x * T + 20, y = pos.y * T + 18; E(c, x, y + 17, 17, 7, '#ffc85755'); person(x, y, me(), { moving: pos.moving, t, face: pos.face || 1 }); tags.push([me().name + (boost > 0 ? ' ⚡' : ''), x, y + 29, '#ffc857']); }]);
+  if (pizza > 0) layer.push([PIZZA.y, () => { const x = PIZZA.x * T + 20, y = PIZZA.y * T + 20 + Math.sin(t / 200) * 2; R(c, x - 17, y - 2, 34, 18, 3, '#d9a066'); text('🍕', x, y, 24); }]);
+  layer.push([pos.y + .2, () => {
+    if (pos.hidden) { text('🫣', pos.hidden.desk.x * T + 40, pos.hidden.desk.y * T + 26, 20); tags.push([`Hiding ${Math.ceil(pos.hidden.left)}s`, pos.x * T + 20, pos.y * T + 30, '#93c5fd']); return; } const x = pos.x * T + 20, y = pos.y * T + 18; E(c, x, y + 17, 17, 7, '#ffc85755'); person(x, y, me(), { moving: pos.moving, t, face: pos.face || 1 }); tags.push([me().name + (boost > 0 ? ' ⚡' : ''), x, y + 29, '#ffc857']); }]);
   layer.sort((a, b) => a[0] - b[0]).forEach(l => l[1]());
   lights(t);
+  if (blackout > 0) { /* only your phone torch */
+    const px = pos.x * T + 20, py = pos.y * T + 10, g = c.createRadialGradient(px, py, 30, px, py, 140);
+    g.addColorStop(0, 'rgba(2,3,12,0)'); g.addColorStop(1, 'rgba(2,3,12,.97)');
+    c.fillStyle = g; c.fillRect(0, 0, W * T, H * T);
+    text('⚡', 100, 60 + Math.sin(t / 150) * 3, 26);
+  }
   tags.forEach(a => pill(...a));
   const near = !pos.moving && !hunt && !busy() && nearby();
   if (near) prompt(near, t);
@@ -456,7 +489,8 @@ function draw(t) {
   if (hunt) { c.strokeStyle = '#ff4d4d'; c.lineWidth = 6; c.strokeRect(3, 3, W * T - 6, H * T - 6); c.lineWidth = 1; }
   overlay(t);
   const o = !pos.moving && !hunt && nearby();
-  $('hint-bar').textContent = hunt ? (hunt.stage === 'tell' ? '📢 Nigel is off to tell the boss. Get to YOUR DESK!' : `🚨 Mr. Harris is looking for you! Stay out of the red light. ${Math.ceil(hunt.left)}s`)
+  if (hunt && !pos.hidden && !pos.moving && !busy() && otherDesk()) prompt({ ...otherDesk(), name: 'Hide under desk', hide: true }, t);
+  $('hint-bar').textContent = blackout > 0 && !hunt ? `🔦 Power cut! Find the breaker in the server room: ${Math.ceil(blackout)}s` : hunt ? (hunt.stage === 'tell' ? '📢 Nigel is off to tell the boss. Get to YOUR DESK!' : `🚨 Mr. Harris is looking for you! Stay out of the red light. ${Math.ceil(hunt.left)}s`)
     : o ? `Press E to interact: ${o.name}` : alarm ? `🔥 Alarm! Run to the server rack: ${Math.ceil(alarm)}s` : 'Walk with WASD / arrows, or tap anywhere. E to interact.';
 }
 
@@ -469,7 +503,7 @@ function send(n, to, then, near) {
   n.walking = true; n.then = then;
 }
 const goHome = n => send(n, HOME[n.id]);
-function calmDown() { NPCS.forEach(n => { [n.x, n.y] = HOME[n.id]; Object.assign(n, { px: n.x, py: n.y, route: [], walking: false, then: null }); }); hunt = visit = null; $('visit').hidden = true; }
+function calmDown() { blackout = 0; if (pos) pos.hidden = null; NPCS.forEach(n => { [n.x, n.y] = HOME[n.id]; Object.assign(n, { px: n.x, py: n.y, route: [], walking: false, then: null }); }); hunt = visit = null; $('visit').hidden = true; }
 function moveNpcs(dt) {
   for (const n of NPCS) {
     if (!n.walking) continue;
@@ -491,7 +525,7 @@ function sit() {
   if (hunt) {
     if (!atDesk()) return G.ui.toast('No shortcuts now. Walk to your desk without being seen!');
     O().escapes = (O().escapes || 0) + 1;
-    calmDown(); show(false); reward(40, 'You slid into your chair and looked very busy 😇'); badge('🥷', 'Office ninja');
+    calmDown(); show(false); G.rep(3); reward(40, 'You slid into your chair and looked very busy 😇'); badge('🥷', 'Office ninja');
     return;
   }
   show(false);
@@ -504,7 +538,7 @@ function complainStart() {
     nigelComing = false;
     if (!open || atDesk()) return goHome(n);
     endGame(); $('popup').hidden = true; route = []; after = null; alarm = null;
-    hunt = { stage: 'tell', left: 40 };
+    hunt = { stage: 'tell', left: 40 }; blackout = 0;
     say('📢 Nigel saw you!', `${portrait(n)}"Still not at your desk? I am telling Mr. Harris!"<br><br><b>Sneak back to your desk.</b> Stay out of the boss's red view. The screens and tall furniture hide you.`, [['Run!', null, true]]);
     send(n, [21, 2], () => {
       goHome(n);
@@ -524,16 +558,18 @@ function patrol() {
 }
 function caught(why) {
   const b = who('boss');
-  const lost = Math.min(50, G.S.xp);
+  const covered = rep() >= 75, lost = Math.min(covered ? 25 : 50, G.S.xp);
+  G.rep(-10);
   G.S.xp -= lost; O().bonus -= lost; O().strikes = (O().strikes || 0) + 1;
   calmDown(); [O().x, O().y] = CHAIR; show(false); play = 0; G.ui.render(); G.ui.save();
-  say('😠 Caught!', `${portrait(b)}"${why} I see ${O().strikes === 1 ? 'this is the first time' : 'this is strike ' + O().strikes}. Back to work."<br><br>−${lost} XP`, [['Yes, sir', null, true]]);
+  say('😠 Caught!', `${portrait(b)}"${why} I see ${O().strikes === 1 ? 'this is the first time' : 'this is strike ' + O().strikes}. Back to work."<br><br>${covered ? 'Jack covered for you, so it is only ' : ''}−${lost} XP`, [['Yes, sir', null, true]]);
 }
 function watch(dt) {
   if (!hunt) return;
   if (atDesk()) return sit();
   if (hunt.stage !== 'search') return;
   if ((hunt.left -= dt) <= 0) return caught('You have been missing from your desk for ages.');
+  if (pos.hidden) { if ((pos.hidden.left -= dt) <= 0) { pos.hidden = null; G.ui.toast('Your legs cramped. Out you come!'); } return; }
   const b = who('boss'), me = { x: pos.x, y: pos.y }, from = { x: b.px, y: b.py };
   const d = Math.hypot(me.x - from.x, me.y - from.y);
   const off = Math.abs(Math.atan2(Math.sin(Math.atan2(me.y - from.y, me.x - from.x) - b.dir), Math.cos(Math.atan2(me.y - from.y, me.x - from.x) - b.dir)));
@@ -554,14 +590,14 @@ function invite(id, kind) {
     if (visit?.npc !== n) return;
     $('visit').innerHTML = `${portrait(n)}<div><b>${n.name}</b> came over<br>"${inv.ask}"<div class="row"><button id="v-no">Busy, sorry</button><button id="v-yes" class="primary">Let's go</button></div></div>`;
     $('visit').hidden = false;
-    $('v-no').onclick = () => { $('visit').hidden = true; visit = null; goHome(n); G.ui.toast(`${n.name}: "No worries. Focus is a superpower."`); };
+    $('v-no').onclick = () => { $('visit').hidden = true; visit = null; goHome(n); G.rep(-2); G.ui.toast(`${n.name}: "No worries. Focus is a superpower."`); };
     $('v-yes').onclick = () => accept(n, inv, key);
   };
   if (open) send(n, [O().x, O().y], ask, (x, y) => Math.abs(x - O().x) + Math.abs(y - O().y) <= 1);
   else ask();
 }
 function accept(n, inv, key) {
-  $('visit').hidden = true; visit = null;
+  $('visit').hidden = true; visit = null; G.rep(4);
   if (!open) show(true);
   send(n, inv.stand);
   const thing = THINGS.find(t => t.id === inv.spot);
@@ -585,6 +621,7 @@ function clock() {
   const mins = 9 * 60 + Math.floor(dayFraction() * 9 * 60 / 5) * 5;
   const d = day(), L = G.LEVELS[G.S.level];
   $('clock').textContent = !L ? '' : `📅 Day ${G.S.level + 1} · ${String(mins / 60 | 0).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}${d.late ? ' (overtime)' : ''}`;
+  $('rep').textContent = `${mood().split(' ')[0]} ${rep()}`; $('rep').title = `Office reputation: ${mood().slice(3)}`;
   $('clock').className = d.late || dayFraction() > .8 ? 'late' : '';
 }
 function endOfDay() {
@@ -598,15 +635,24 @@ setInterval(() => {
   if (document.hidden || paused || !G.LEVELS[G.S.level]) return clock();
   const d = day(), idle = $('popup').hidden && $('editor').hidden;
   if (G.levelComplete()) {
-    if (!d.done) { d.done = true; if (!d.late) reward(50, 'Delivered the same day! Emma is delighted'); }
+    if (!d.done) { d.done = true; if (!d.late) G.rep(5);
+    if (!d.late) reward(50, 'Delivered the same day! Emma is delighted'); }
   } else if (idle || !$('editor').hidden) {
     d.t += dt;
     if (d.t >= DAY && !d.late && idle && !hunt) { endGame(); endOfDay(); }
   }
-  if (open && !hunt) { if ($('popup').hidden) play += dt; if (play > LIMIT && !nigelComing) { play = 0; visit = null; $('visit').hidden = true; complainStart(); } }
+  if (open && !hunt) { if ($('popup').hidden) play += dt; if (play > (rep() <= 30 ? 30 : LIMIT) && !nigelComing) { play = 0; visit = null; $('visit').hidden = true; complainStart(); } }
   else if (!open) play = Math.max(0, play - dt * 2);
   if (visit) { if ((visit.left -= dt) <= 0) { const n = visit.npc; visit = null; $('visit').hidden = true; goHome(n); } }
   else if (!hunt && !nigelComing && idle && $('game').hidden && (nextVisit -= dt) < 0) { nextVisit = 100 + Math.random() * 80; invite(); }
+  if (!hunt && idle && G.S.level > 0) {
+    if (pizza > 0) { if ((pizza -= dt) <= 0) { endPizza(); G.ui.toast('🍕 The pizza is gone. Jack looks guilty.'); } }
+    else if (!d.pizza && dayFraction() >= .44 && dayFraction() < .9) { d.pizza = true; pizza = 60; G.ui.toast('🍕 Pizza day! Get to the kitchen before it is gone.'); if (open) throwParty(); }
+    if (open && !alarm && $('game').hidden) {
+      if (blackout > 0) { if ((blackout -= dt) <= 0) { blackout = 0; G.ui.toast('💡 Facilities fixed the power. No thanks to anyone.'); } }
+      else if ((nextBlackout -= dt) < 0) { blackout = 40; nextBlackout = 300; G.ui.toast('⚡ Power cut! Restore it at the server rack.'); G.sfx('alarm'); }
+    }
+  }
   clock();
 }, 500);
 $('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? '▶' : '⏸'; if (paused) say('⏸ Paused', 'The clock and your colleagues are waiting.', [['Resume', () => { paused = false; $('pause').textContent = '⏸'; }, true]]); };
@@ -632,7 +678,7 @@ function step(t) {
     if (k) { route = []; after = null; const [dx, dy] = DIRS[k]; if (dx) pos.face = dx; if (!solid(s.x + dx, s.y + dy)) next = [s.x + dx, s.y + dy]; }
     else if (route.length) next = route.shift();
     else if (after) { const o = after; after = null; if (o.run) o.run(); else if (!hunt || o.id === 'desk') { if (o.id !== 'cat' || beside(catThing())(s.x, s.y)) use(o.id === 'cat' ? catThing() : o); } }
-    if (next) { G.sfx('step'); if (next[0] !== s.x) pos.face = next[0] - s.x; [s.x, s.y] = next; pos.moving = true; }
+    if (next) { pos.hidden = null; G.sfx('step'); if (next[0] !== s.x) pos.face = next[0] - s.x; [s.x, s.y] = next; pos.moving = true; }
   }
   if (!open) return;
   const s = O(), dx = s.x - pos.x, dy = s.y - pos.y, d = Math.hypot(dx, dy);
@@ -653,11 +699,12 @@ function show(on) {
     document.activeElement?.blur();
     pos = { x: O().x, y: O().y };
     nextAlarm = nextAlarm || 75;
+    if (pizza > 0) throwParty();
     $('office').scrollIntoView({ block: 'nearest' });
     if (!was) requestAnimationFrame(t => { last = t; step(t); });
   } else {
     [O().x, O().y] = CHAIR;
-    alarm = null; nigelComing = false;
+    alarm = null; blackout = 0; nigelComing = false;
     NPCS.forEach(n => { if (n.walking) { [n.x, n.y] = HOME[n.id]; Object.assign(n, { px: n.x, py: n.y, route: [], walking: false, then: null }); } });
     $('in').focus();
   }
@@ -675,7 +722,8 @@ G.office.dayCard = () => {
 };
 $('zoom').onclick = () => { zoomed = !zoomed; document.activeElement?.blur(); };
 G.office.reload = () => { calmDown(); play = 0; nigelComing = false; pos = { x: O().x, y: O().y }; route = []; alarm = null; nextAlarm = 75; clock(); };
-G.office.test = { invite, tattle: () => { play = LIMIT + 1; }, endDay: () => { day().t = DAY; }, state: () => ({ play, hunt, visit: visit && visit.key, boss: [who('boss').x, who('boss').y] }) };
+G.office.reward = reward;
+G.office.test = { blackout: () => { blackout = 40; }, pizza: () => { pizza = 60; if (open) throwParty(); }, extra: () => ({ blackout, pizza, hidden: !!pos?.hidden }), invite, tattle: () => { play = LIMIT + 1; }, endDay: () => { day().t = DAY; }, state: () => ({ play, hunt, visit: visit && visit.key, boss: [who('boss').x, who('boss').y] }) };
 $('view').onclick = () => { if (open) sit(); else show(true); };
 const norm = k => k.length === 1 ? k.toLowerCase() : k;
 addEventListener('keydown', e => {
@@ -683,7 +731,7 @@ addEventListener('keydown', e => {
   if (!open || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = norm(e.key);
   if (DIRS[k]) { e.preventDefault(); keys[k] = true; }
-  else if ((k === 'e' || k === ' ') && !busy() && !hunt && !e.repeat && !pos.moving) { e.preventDefault(); const o = nearby(); if (o) use(o); }
+  else if ((k === 'e' || k === ' ') && !busy() && !e.repeat && !pos.moving) { e.preventDefault(); if (hunt) return hide(); const o = nearby(); if (o) use(o); }
 });
 addEventListener('keyup', e => { delete keys[norm(e.key)]; });
 addEventListener('blur', () => keys = {});
@@ -691,7 +739,8 @@ cv.addEventListener('pointerdown', e => {
   if (busy()) return;
   const r = cv.getBoundingClientRect();
   const x = Math.floor((cam.x + (e.clientX - r.left) / r.width * W * T / cam.z) / T), y = Math.floor((cam.y + (e.clientY - r.top) / r.height * H * T / cam.z) / T);
-  const o = [...duckThings(), catThing(), ...NPCS, ...THINGS.filter(t => ACT[t.id])].find(o => x >= o.x && x < o.x + (o.w || 1) && y >= o.y && y < o.y + (o.h || 1));
+  if (hunt) { const d = THINGS.find(t => /^d\d$/.test(t.id) && x >= t.x && x < t.x + t.w && y === t.y); if (d && beside(d)(O().x, O().y)) return hide(); }
+  const o = [...(pizza > 0 ? [PIZZA] : []), ...duckThings(), catThing(), ...NPCS, ...THINGS.filter(t => ACT[t.id])].find(o => x >= o.x && x < o.x + (o.w || 1) && y >= o.y && y < o.y + (o.h || 1));
   const from = [O().x, O().y];
   const p = o ? path(from, x, y, (a, b) => beside(o)(a, b)) : path(from, x, y);
   if (p) { route = p; after = o || null; }

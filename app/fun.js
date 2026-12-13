@@ -95,6 +95,7 @@ setInterval(() => {
   const L = G.LEVELS[G.S.level], next = L && L.tasks.find((_, i) => !G.S.done[L.id + i]);
   $('n-clock').textContent = $('clock').textContent.replace('📅 ', '');
   $('n-xp').textContent = `⭐ ${G.S.xp}`;
+  $('n-rep').textContent = $('rep').textContent; $('n-rep').title = $('rep').title;
   $('n-task').textContent = next ? next[0] : 'Ticket done. Back to your desk!';
   $('n-task').title = $('n-task').textContent;
 }, 300);
