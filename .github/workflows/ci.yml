@@ -30,6 +30,10 @@ jobs:
           curl --retry 10 --retry-delay 1 --retry-all-errors -fsS http://localhost:8080/healthz
           curl -fsS http://localhost:8080/ | grep -q "DevOps Quest"
       # uploaded here, not in deploy, so re-running a failed deploy cannot create a second copy
+      # a new address for each file on every release, so browsers never mix old and new files
+      - name: Version the asset links
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: sed -i -E 's/(src|href)="([a-z]+\.(js|css))"/\1="\2?v=${{ github.sha }}"/g' app/index.html
       - name: Package the site for Pages
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         uses: actions/upload-pages-artifact@v3
