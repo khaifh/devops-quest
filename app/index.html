@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DevOps Quest</title>
+<meta name="claude:search" content="A story game for learning DevOps from scratch. You are the new joinee at a fictional firm, read your manager's emails and complete tasks in a simulated Linux terminal, levelling up through Linux, networking, Git, Docker, Kubernetes, Jenkins, Ansible, Terraform and Python. Walk around a top-down office with colleagues, quizzes, ping pong, a bug-squash game and a cat. Each level is a workday with a deadline, you sneak past the boss if you play too long, and commands from earlier levels return to test your memory. Dark look with XP, ranks and badges.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">⚡ DevOps Quest <small>ByteForge Inc.</small></div>
+  <div class="rank"><b id="rank"></b><div class="bar"><i id="xpfill"></i></div><span id="xp"></span></div>
+  <div id="clock" title="Finish the ticket before 18:00"></div>
+  <button id="sound" title="Sound">🔊</button>
+  <button id="shop" title="Desk shop">🛒</button>
+  <button id="me" title="Your character">🧍</button>
+  <button id="zoom" title="Zoom the office camera">🔍</button>
+  <button id="pause" title="Pause the clock">⏸</button>
+  <div id="badges" title="Badges"></div>
+  <button id="view" class="primary">🚶 Office</button>
+  <button id="reset" title="Restore everything to how it was when this level began">↺ Level</button>
+  <button id="newgame">New game</button>
+</header>
+<nav id="map"></nav>
+<div id="office" hidden><div id="notch"><b id="n-clock"></b><span id="n-xp"></span><span id="n-task"></span><button data-proxy="pause" title="Pause">⏸</button><button data-proxy="sound" title="Sound">🔊</button><button data-proxy="shop" title="Desk shop">🛒</button><button data-proxy="me" title="Your character">🧍</button><button data-proxy="zoom" title="Zoom">🔍</button><button data-proxy="view" class="primary">💻 Desk</button></div><canvas id="floor" width="960" height="600" aria-label="office map"></canvas><div id="hint-bar"></div></div>
+<main>
+  <aside>
+    <div class="tabs">
+      <button data-tab="mail" class="on">📧 Mail</button>
+      <button data-tab="guide">📘 Field Guide</button>
+      <button data-tab="inbox">🗂 Archive</button>
+      <button data-tab="memory">🧠 Memory</button>
+      <button data-tab="incidents">🚑 Incidents</button>
+    </div>
+    <section id="mail"></section>
+    <section id="guide" hidden></section>
+    <section id="inbox" hidden></section>
+    <section id="memory" hidden></section>
+    <section id="incidents" hidden></section>
+  </aside>
+  <div id="term">
+    <div class="termbar"><span></span><span></span><span></span> newbie@byteforge-dev01</div>
+    <div id="recall" hidden></div>
+    <div id="screen"><div id="out"></div>
+      <label class="line"><span id="ps1"></span><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="terminal input"></label>
+    </div>
+  </div>
+</main>
+<div id="editor" class="modal" hidden>
+  <div class="box">
+    <div class="ed-head"><span id="ed-name"></span><span>Ctrl+S save · Esc close</span></div>
+    <textarea id="ed-text" spellcheck="false" aria-label="file editor"></textarea>
+    <div class="row"><span id="ed-msg"></span><button id="ed-close">Close</button><button id="ed-save" class="primary">Save &amp; close</button></div>
+  </div>
+</div>
+<div id="game" class="modal" hidden><div class="box card"><div id="game-body"></div><div class="row"><button id="game-quit">Quit game</button></div></div></div>
+<div id="popup" class="modal" hidden><div class="box card"><div id="pop-body"></div><div class="row" id="pop-row"></div></div></div>
+<div id="visit" hidden></div>
+<div id="toasts"></div>
+<script src="shell.js"></script>
+<script src="lang.js"></script>
+<script src="tools.js"></script>
+<script src="levels.js"></script>
+<script src="office.js"></script>
+<script src="recall.js"></script>
+<script src="extras.js"></script>
+<script src="fun.js"></script>
+<script src="ui.js"></script>
+
+</body>
+</html>
