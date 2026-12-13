@@ -153,11 +153,13 @@ function quiz(n) {
     if (Object.keys(O().quiz).length === 18) badge('🧠', 'Know-it-all');
   }]));
 }
+const PARTNERS = ['Jack', 'William', 'James', 'Olivia', 'Sophie', 'Emma'];
+const pickRival = () => say('🏓 Who do you want to ask?', 'They will walk over to the table.', [...PARTNERS.map(name => [name, () => playPong(name)]), ['Cancel']]);
 function talk(n) {
   const L = G.LEVELS[G.S.level], mine = L && SENDER[L.from.split(' ')[0]] === n.id;
   const left = mine ? L.tasks.filter((_, i) => !G.S.done[L.id + i]) : [];
   const text = mine ? (left.length ? `About "${L.subject}": next up, <b>${left[0][0].replace(/</g, '&lt;')}</b>. Your desk is waiting.` : 'All done! Go back to your desk and open the next email.') : pick(n.lines);
-  say(`${n.name} · ${n.role}`, text, [['Bye'], ...(n.id === 'james' ? [['⌨️ Typing race', () => G.race(n.name)]] : []), ...(QUIZ[n.id] ? [['Quiz me (+20 XP)', () => quiz(n)]] : []), ...(mine && !hunt ? [['Go to my desk', show.bind(null, false), true]] : [])]);
+  say(`${n.name} · ${n.role}`, text, [['Bye'], ...(PARTNERS.includes(n.name) ? [['🏓 Ping pong?', () => playPong(n.name)]] : []), ...(n.id === 'james' ? [['⌨️ Typing race', () => G.race(n.name)]] : []), ...(QUIZ[n.id] ? [['Quiz me (+20 XP)', () => quiz(n)]] : []), ...(mine && !hunt ? [['Go to my desk', show.bind(null, false), true]] : [])]);
 }
 function incident() {
   const list = Object.values(QUIZ).flat(), [q, ...a] = pick(list);
@@ -180,7 +182,7 @@ const ACT = {
   fridge: () => say('Fridge', 'A labelled lunch: "WILLIAM. THIS CONTAINER IS NOT STATELESS. DO NOT TOUCH."'),
   board: () => { const L = G.LEVELS[G.S.level]; say('📋 Whiteboard', `Sprint ${G.S.level + 1}: <b>${L ? L.topic : 'Celebrate'}</b><br>Tickets closed: ${Object.keys(G.S.done).length}<br>Someone drew a very smug whale.`); },
   table: () => say('Meeting table', 'This could have been an email.'),
-  pong: () => say('🏓 Ping pong', 'First to 3 points. Move with the mouse, finger or ↑ ↓.', [['Not now'], ['Leaderboard', standings], ['Play', () => playPong(), true]]),
+  pong: () => say('🏓 Ping pong', 'First to 3 points. Move with the mouse, finger or ↑ ↓.', [['Not now'], ['Leaderboard', standings], ['Ask someone', pickRival, true]]),
   arcade: () => say('🕹️ Bug Squash', `Squash as many bugs as you can in 20 seconds. Best: ${O().bugBest}`, [['Not now'], ['Play', bugs, true]]),
   plant: () => { O().water++; if (O().water >= 5) badge('🌱', 'Green thumb'); say('Office plant', O().water >= 5 ? 'It looks genuinely happy.' : 'You water the plant. It was getting dry.'); G.ui.save(); },
   trophy: () => say('🏆 Trophy shelf', `Badges: ${G.S.badges.join(' ') || 'none yet'}<br>🦆 Ducks found: ${O().ducks.length}/${DUCKS.length}<br>Quiz answers: ${Object.keys(O().quiz).length}/18<br>Ping pong wins: ${O().pongWins}<br>Incidents fixed: ${O().incidents}<br>Cat pets: ${O().pets}<br>Reputation: ${rep()}/100 ${mood()}`),
@@ -236,7 +238,7 @@ function record(rival, won) {
 }
 function standings() {
   const rows = Object.entries(league()).sort(([, a], [, b]) => (b.w * 3 - b.l) - (a.w * 3 - a.l));
-  say('🏆 Ping pong leaderboard', `<table class="league"><tr><th>#</th><th>Player</th><th>Won</th><th>Lost</th><th>Points</th></tr>${rows.map(([n, r], i) => `<tr class="${n === 'You' ? 'me' : ''}"><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${n}</td><td>${r.w}</td><td>${r.l}</td><td>${r.w * 3 - r.l}</td></tr>`).join('')}</table><small>A win is 3 points, a loss takes 1.</small>`, [['Close'], ['Play', () => playPong(), true]]);
+  say('🏆 Ping pong leaderboard', `<table class="league"><tr><th>#</th><th>Player</th><th>Won</th><th>Lost</th><th>Points</th></tr>${rows.map(([n, r], i) => `<tr class="${n === 'You' ? 'me' : ''}"><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${n}</td><td>${r.w}</td><td>${r.l}</td><td>${r.w * 3 - r.l}</td></tr>`).join('')}</table><small>A win is 3 points, a loss takes 1.</small>`, [['Close'], ['Ask someone', pickRival, true]]);
   if (rows[0][0] === 'You') badge('👑', 'Top of the league');
 }
 let opponent = null;
