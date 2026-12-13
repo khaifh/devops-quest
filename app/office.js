@@ -47,7 +47,7 @@ const THINGS = [
   { id: 'table', name: '', x: 17, y: 3, w: 3, h: 1, icon: '', color: '#7c5434' },
   { id: 'pong', name: 'Ping pong table', x: 15, y: 11, w: 3, h: 2, icon: '🏓', color: '#166534' },
   { id: 'arcade', name: 'Bug Squash arcade', x: 22, y: 12, w: 1, h: 1, icon: '🕹️', color: '#5b21b6' },
-  { id: 'plant', name: 'Office plant', x: 12, y: 6, w: 1, h: 1, icon: '🪴', color: '#334155' },
+  { id: 'plant', name: 'Office plant', x: 1, y: 6, w: 1, h: 1, icon: '🪴', color: '#334155' },
   { id: 'screen1', x: 6, y: 10, w: 1, h: 3, color: '#475569' },
   { id: 'screen2', x: 11, y: 7, w: 1, h: 3, color: '#475569' },
   { id: 'screen3', x: 13, y: 11, w: 1, h: 2, color: '#475569' },
@@ -79,8 +79,11 @@ function sees(a, b) {
   return true;
 }
 const beside = t => (x, y) => { const w = t.w || 1, h = t.h || 1; return ((x >= t.x && x < t.x + w) && (y === t.y - 1 || y === t.y + h)) || ((y >= t.y && y < t.y + h) && (x === t.x - 1 || x === t.x + w)); };
+/* where people stand for ping pong, and the places colleagues stroll to */
+const PONG_ME = [14, 11], PONG_RIVAL = [18, 12];
+const SPOTS = [[9, 2], [13, 2], [17, 2], [21, 6], [7, 6], [16, 6], [1, 10], [22, 10], [10, 13], [20, 13]];
 const DAY = 900; /* real seconds in one working day */
-G.office = { THINGS, NPCS, DUCKS, CAT_SPOTS, QUIZ, path, beside, solid, sees };
+G.office = { PONG_ME, PONG_RIVAL, SPOTS, wall, THINGS, NPCS, DUCKS, CAT_SPOTS, QUIZ, path, beside, solid, sees };
 if (typeof document === 'undefined') return;
 
 /* ---------- state ---------- */
@@ -174,7 +177,7 @@ const ACT = {
   fridge: () => say('Fridge', 'A labelled lunch: "WILLIAM. THIS CONTAINER IS NOT STATELESS. DO NOT TOUCH."'),
   board: () => { const L = G.LEVELS[G.S.level]; say('📋 Whiteboard', `Sprint ${G.S.level + 1}: <b>${L ? L.topic : 'Celebrate'}</b><br>Tickets closed: ${Object.keys(G.S.done).length}<br>Someone drew a very smug whale.`); },
   table: () => say('Meeting table', 'This could have been an email.'),
-  pong: () => say('🏓 Ping pong', 'First to 3 points. Move with the mouse, finger or ↑ ↓.', [['Not now'], ['Leaderboard', standings], ['Play', () => pong(), true]]),
+  pong: () => say('🏓 Ping pong', 'First to 3 points. Move with the mouse, finger or ↑ ↓.', [['Not now'], ['Leaderboard', standings], ['Play', () => playPong(), true]]),
   arcade: () => say('🕹️ Bug Squash', `Squash as many bugs as you can in 20 seconds. Best: ${O().bugBest}`, [['Not now'], ['Play', bugs, true]]),
   plant: () => { O().water++; if (O().water >= 5) badge('🌱', 'Green thumb'); say('Office plant', O().water >= 5 ? 'It looks genuinely happy.' : 'You water the plant. It was getting dry.'); G.ui.save(); },
   trophy: () => say('🏆 Trophy shelf', `Badges: ${G.S.badges.join(' ') || 'none yet'}<br>🦆 Ducks found: ${O().ducks.length}/${DUCKS.length}<br>Quiz answers: ${Object.keys(O().quiz).length}/18<br>Ping pong wins: ${O().pongWins}<br>Incidents fixed: ${O().incidents}<br>Cat pets: ${O().pets}<br>Reputation: ${rep()}/100 ${mood()}`),
@@ -197,7 +200,11 @@ function nearby() {
 
 /* ---------- mini-games ---------- */
 function stage(html) { keys = {}; $('game-body').innerHTML = html; $('game').hidden = false; }
-function endGame() { if (game) clearInterval(game); game = null; $('game').hidden = true; }
+function endGame() {
+  if (game) clearInterval(game);
+  game = null; $('game').hidden = true;
+  if (opponent) { const n = opponent; opponent = null; goHome(n); }
+}
 $('game-quit').onclick = endGame;
 function bugs() {
   stage('<h2>🕹️ Bug Squash</h2><p id="bug-info"></p><div id="bug-grid"></div>');
@@ -226,8 +233,20 @@ function record(rival, won) {
 }
 function standings() {
   const rows = Object.entries(league()).sort(([, a], [, b]) => (b.w * 3 - b.l) - (a.w * 3 - a.l));
-  say('🏆 Ping pong leaderboard', `<table class="league"><tr><th>#</th><th>Player</th><th>Won</th><th>Lost</th><th>Points</th></tr>${rows.map(([n, r], i) => `<tr class="${n === 'You' ? 'me' : ''}"><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${n}</td><td>${r.w}</td><td>${r.l}</td><td>${r.w * 3 - r.l}</td></tr>`).join('')}</table><small>A win is 3 points, a loss takes 1.</small>`, [['Close'], ['Play', () => pong(), true]]);
+  say('🏆 Ping pong leaderboard', `<table class="league"><tr><th>#</th><th>Player</th><th>Won</th><th>Lost</th><th>Points</th></tr>${rows.map(([n, r], i) => `<tr class="${n === 'You' ? 'me' : ''}"><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${n}</td><td>${r.w}</td><td>${r.l}</td><td>${r.w * 3 - r.l}</td></tr>`).join('')}</table><small>A win is 3 points, a loss takes 1.</small>`, [['Close'], ['Play', () => playPong(), true]]);
   if (rows[0][0] === 'You') badge('👑', 'Top of the league');
+}
+let opponent = null;
+function playPong(rival = 'Jack') {
+  const n = who(rival.toLowerCase());
+  opponent = n; after = null;
+  route = path([O().x, O().y], ...PONG_ME) || [];
+  G.ui.toast(`🏓 ${n.name} is walking to the table…`);
+  send(n, PONG_RIVAL, () => {
+    n.face = -1;
+    if (open && !hunt && Math.abs(O().x - PONG_ME[0]) + Math.abs(O().y - PONG_ME[1]) < 6) pong(rival);
+    else { opponent = null; goHome(n); }
+  });
 }
 function pong(rival = 'Jack') {
   stage(`<h2>🏓 You vs ${rival}</h2><p id="pong-info">First to 3</p><canvas id="pong" width="480" height="300"></canvas>`);
@@ -515,7 +534,7 @@ function send(n, to, then, near) {
   n.walking = true; n.then = then;
 }
 const goHome = n => send(n, HOME[n.id]);
-function calmDown() { blackout = 0; if (pos) pos.hidden = null; NPCS.forEach(n => { [n.x, n.y] = HOME[n.id]; Object.assign(n, { px: n.x, py: n.y, route: [], walking: false, then: null }); }); hunt = visit = null; $('visit').hidden = true; }
+function calmDown() { opponent = null; blackout = 0; if (pos) pos.hidden = null; NPCS.forEach(n => { [n.x, n.y] = HOME[n.id]; Object.assign(n, { px: n.x, py: n.y, route: [], walking: false, then: null }); }); hunt = visit = null; $('visit').hidden = true; }
 function moveNpcs(dt) {
   for (const n of NPCS) {
     if (!n.walking) continue;
@@ -527,6 +546,19 @@ function moveNpcs(dt) {
     n.walking = false;
     const then = n.then; n.then = null; if (then) then();
   }
+}
+
+/* ---------- normal office life: get up, go somewhere, come back ---------- */
+let strollIn = 2;
+function stroll(dt) {
+  if (hunt || nigelComing || pizza > 0 || (strollIn -= dt) > 0) return;
+  strollIn = 1.5 + Math.random() * 2;
+  const free = NPCS.filter(n => n.id !== 'boss' && !n.walking && n !== opponent && visit?.npc !== n);
+  const away = free.filter(n => n.x !== HOME[n.id][0] || n.y !== HOME[n.id][1]);
+  if (away.length > 2 || (away.length && Math.random() < .35)) return goHome(pick(away));
+  const n = pick(free.filter(n => !away.includes(n)));
+  const spots = SPOTS.filter(([x, y]) => !(x === O().x && y === O().y) && !NPCS.some(m => m.x === x && m.y === y));
+  if (n && spots.length) send(n, pick(spots));
 }
 
 /* ---------- Nigel tells on you, the boss comes looking ---------- */
@@ -592,7 +624,7 @@ function watch(dt) {
 let visit = null, nextVisit = 100;
 const INVITES = {
   coffee: { ask: 'Coffee break? My treat.', spot: 'coffee', stand: [9, 2] },
-  pong: { ask: 'One quick ping pong match? I need a victim.', spot: 'pong', stand: [18, 11] },
+  pong: { ask: 'One quick ping pong match? I need a victim.' },
   bugs: { ask: 'Come see the Bug Squash machine. Bet you can\'t beat my score.', spot: 'arcade', stand: [21, 13] },
 };
 function invite(id, kind) {
@@ -611,13 +643,14 @@ function invite(id, kind) {
 function accept(n, inv, key) {
   $('visit').hidden = true; visit = null; G.rep(4);
   if (!open) show(true);
+  if (key === 'pong') return playPong(n.name); /* they walk to the table with you */
   send(n, inv.stand);
   const thing = THINGS.find(t => t.id === inv.spot);
   route = path([O().x, O().y], thing.x, thing.y, beside(thing)) || [];
   after = { id: 'together', run: () => {
     const done = () => goHome(n);
     if (key === 'coffee') { boost = 30; reward(15, `Coffee with ${n.name}`); say(`☕ Coffee with ${n.name}`, `${portrait(n)}"${pick(n.lines)}"`, [['Back to it', done, true]]); }
-    else { done(); say(key === 'pong' ? `🏓 ${n.name} is ready` : '🕹️ Your turn', key === 'pong' ? 'First to 3 points.' : 'Squash as many as you can.', [['Play', key === 'pong' ? () => pong(n.name) : bugs, true]]); }
+    else { done(); say('🕹️ Your turn', 'Squash as many as you can.', [['Play', bugs, true]]); }
   } };
 }
 
@@ -680,7 +713,10 @@ function step(t) {
     if (Math.random() < dt / 12) { const i = Math.random() * CAT_SPOTS.length | 0, [x, y] = CAT_SPOTS[i]; if (x !== O().x || y !== O().y) cat = i; }
     if (G.S.level > 0 && !alarm && !hunt && (nextAlarm -= dt) < 0) { alarm = 30; nextAlarm = 150; G.ui.toast('🚨 Server room alarm! Go to the rack!'); }
     if (alarm && (alarm -= dt) <= 0) { alarm = null; G.ui.toast('William put out the fire. He did not look happy.'); }
+  }
+  if (!paused && $('popup').hidden && $('editor').hidden) {
     moveNpcs(dt);
+    if ($('game').hidden) stroll(dt);
   }
   const speed = (boost > 0 || hunt ? 8 : 5.5) * dt;
   if (!pos.moving && !busy()) {

@@ -97,5 +97,6 @@ test('every colleague, object and secret can be reached on foot', () => {
   require(path.join(dir, 'office.js'));
   const O = G.office;
   for (const o of [...O.THINGS.filter(t => !/^(d\d|screen\d)$/.test(t.id)), ...O.NPCS]) assert.ok(O.path([3, 12], o.x, o.y, O.beside(o)), o.name || o.id);
+  for (const [x, y] of [O.PONG_ME, O.PONG_RIVAL, ...O.SPOTS]) assert.ok(!O.wall(x, y) && O.path([3, 12], x, y, null, O.wall), `standing spot ${x},${y}`);
   for (const [x, y] of [...O.DUCKS, ...O.CAT_SPOTS]) assert.ok(!O.solid(x, y) && O.path([3, 12], x, y), `${x},${y}`);
 });
