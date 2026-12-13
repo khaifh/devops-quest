@@ -1,0 +1,11 @@
+{
+  "name": "devops-quest",
+  "version": "1.0.0",
+  "description": "A story game for learning DevOps with a simulated Linux terminal",
+  "private": true,
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" }
+}
